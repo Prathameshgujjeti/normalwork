@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,8 +6,9 @@ import { z } from 'zod';
 import { Link, useRouter } from 'expo-router';
 import { useAuthStore } from '../../store/authStore';
 import { useDialogStore } from '../../store/dialogStore';
-import { Shield, Mail, Lock, Fingerprint } from 'lucide-react-native';
+import { Shield, Mail, Lock, Fingerprint, Eye, EyeOff } from 'lucide-react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { mmkvStorage } from '../../services/storage/mmkvStore';
 
 const loginSchema = z.object({
   usernameOrEmail: z.string().min(3, { message: 'Username or Email is too short' }),
@@ -19,6 +20,8 @@ type LoginSchemaType = z.infer<typeof loginSchema>;
 export default function LoginScreen() {
   const router = useRouter();
   const { login, isLoading, error, clearError } = useAuthStore();
+  const [showPassword, setShowPassword] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
 
   const { control, handleSubmit, formState: { errors } } = useForm<LoginSchemaType>({
     resolver: zodResolver(loginSchema),
@@ -31,6 +34,12 @@ export default function LoginScreen() {
   useEffect(() => {
     // Clear any residual store errors on mount
     clearError();
+    // Check if biometric is enabled
+    const checkBiometricSettings = async () => {
+      const isEnabled = await mmkvStorage.get<boolean>('biometric_enabled');
+      setBiometricEnabled(!!isEnabled);
+    };
+    checkBiometricSettings();
   }, []);
 
   const onSubmit = async (data: LoginSchemaType) => {
@@ -109,7 +118,9 @@ export default function LoginScreen() {
                 name="usernameOrEmail"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View className="flex-row items-center border border-slate-200 dark:border-slate-700 rounded-xl px-3 bg-slate-50 dark:bg-slate-900/50 focus-within:border-sky-500">
-                    <Mail size={16} className="text-slate-400 mr-2" />
+                    <View className="w-8 items-center justify-center mr-1">
+                      <Mail size={16} className="text-slate-400" />
+                    </View>
                     <TextInput
                       className="flex-1 py-3 text-slate-800 dark:text-slate-100 text-sm"
                       placeholder="Enter username or email"
@@ -140,17 +151,26 @@ export default function LoginScreen() {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View className="flex-row items-center border border-slate-200 dark:border-slate-700 rounded-xl px-3 bg-slate-50 dark:bg-slate-900/50 focus-within:border-sky-500">
-                    <Lock size={16} className="text-slate-400 mr-2" />
+                    <View className="w-8 items-center justify-center mr-1">
+                      <Lock size={16} className="text-slate-400" />
+                    </View>
                     <TextInput
                       className="flex-1 py-3 text-slate-800 dark:text-slate-100 text-sm"
                       placeholder="Password"
                       placeholderTextColor="#94a3b8"
-                      secureTextEntry
+                      secureTextEntry={!showPassword}
                       onBlur={onBlur}
                       onChangeText={onChange}
                       value={value}
                       autoCapitalize="none"
                     />
+                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)} className="p-2">
+                      {showPassword ? (
+                        <EyeOff size={18} className="text-slate-400" />
+                      ) : (
+                        <Eye size={18} className="text-slate-400" />
+                      )}
+                    </TouchableOpacity>
                   </View>
                 )}
               />
@@ -175,15 +195,17 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             {/* Biometric Login Button */}
-            <TouchableOpacity
-              onPress={handleBiometricAuth}
-              className="mt-4 bg-slate-100 dark:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 rounded-xl py-3.5 items-center shadow-sm flex-row justify-center space-x-2 border border-slate-200 dark:border-slate-600"
-            >
-              <Fingerprint size={18} className="text-slate-600 dark:text-slate-300" />
-              <Text className="text-slate-700 dark:text-slate-200 font-bold text-sm">
-                Login with Biometrics
-              </Text>
-            </TouchableOpacity>
+            {biometricEnabled && (
+              <TouchableOpacity
+                onPress={handleBiometricAuth}
+                className="mt-4 bg-slate-100 dark:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 rounded-xl py-3.5 items-center shadow-sm flex-row justify-center space-x-2 border border-slate-200 dark:border-slate-600"
+              >
+                <Fingerprint size={18} className="text-slate-600 dark:text-slate-300" />
+                <Text className="text-slate-700 dark:text-slate-200 font-bold text-sm">
+                  Login with Biometrics
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Redirect to Register link */}

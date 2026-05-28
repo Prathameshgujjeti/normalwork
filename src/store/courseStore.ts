@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { axiosInstance } from '../services/api/axiosClient';
 import { mmkvStorage } from '../services/storage/mmkvStore';
 import { notifyBookmarkMilestone } from '../services/notifications/notificationService';
+import { useDialogStore } from './dialogStore';
 
 export interface Instructor {
   id: string;
@@ -250,6 +251,15 @@ export const useCourseStore = create<CourseState>((set, get) => ({
       currentBookmarks.splice(index, 1);
     } else {
       currentBookmarks.push(courseId);
+      
+      // Check for 5 bookmark milestone
+      if (currentBookmarks.length === 5) {
+        useDialogStore.getState().showDialog({
+          type: 'success',
+          title: 'Bookmark Milestone!',
+          message: 'You have bookmarked 5 courses! Keep up the great enthusiasm for learning.'
+        });
+      }
     }
 
     await mmkvStorage.set('bookmarked_course_ids', currentBookmarks);

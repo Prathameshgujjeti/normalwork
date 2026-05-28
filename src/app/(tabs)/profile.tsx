@@ -1,11 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Alert, useColorScheme } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, Alert, useColorScheme, Switch } from 'react-native';
 import { useAuthStore } from '../../store/authStore';
 import { useCourseStore, Course } from '../../store/courseStore';
 import { useDialogStore } from '../../store/dialogStore';
 import { mmkvStorage } from '../../services/storage/mmkvStore';
 import { Image } from 'expo-image';
-import { LogOut, BookOpen, Award, CheckCircle, Camera, UploadCloud, Edit2 } from 'lucide-react-native';
+import { LogOut, BookOpen, Award, CheckCircle, Camera, UploadCloud, Edit2, Settings, Fingerprint } from 'lucide-react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
@@ -28,6 +28,7 @@ export default function ProfileScreen() {
   
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [courseProgressMap, setCourseProgressMap] = useState<Record<string, number>>({});
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
 
   // Filter courses that user has enrolled in
   const enrolledCourses = courses.filter((c) => enrolled.includes(c.id));
@@ -57,6 +58,9 @@ export default function ProfileScreen() {
           })
         );
         setCourseProgressMap(progressMap);
+
+        const bioEnabled = await mmkvStorage.get<boolean>('biometric_enabled');
+        setBiometricEnabled(!!bioEnabled);
       };
       loadProgress();
     }, [enrolled])
@@ -75,7 +79,10 @@ export default function ProfileScreen() {
       message: 'Are you sure you want to sign out of your session?',
       buttons: [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Log Out', style: 'destructive', onPress: () => logout() },
+        { text: 'Log Out', style: 'destructive', onPress: async () => {
+          await logout();
+          router.replace('/(auth)/login');
+        } },
       ]
     });
   };
@@ -136,6 +143,11 @@ export default function ProfileScreen() {
     } catch (error) {
       console.warn('Error picking image:', error);
     }
+  };
+
+  const toggleBiometric = async (value: boolean) => {
+    setBiometricEnabled(value);
+    await mmkvStorage.set('biometric_enabled', value);
   };
 
   return (
@@ -277,6 +289,35 @@ export default function ProfileScreen() {
               );
             })
           )}
+        </View>
+
+        {/* Settings Section */}
+        <View className="mb-8">
+          <Text className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3 px-1">
+            Settings
+          </Text>
+          <View className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700/50 shadow-sm overflow-hidden">
+            
+            <View className="flex-row items-center justify-between p-4 border-b border-slate-100 dark:border-slate-700/50">
+              <View className="flex-row items-center space-x-3">
+                <View className="bg-sky-50 dark:bg-sky-500/10 p-2 rounded-lg">
+                  <Fingerprint size={18} className="text-sky-500" />
+                </View>
+                <View>
+                  <Text className="text-sm font-bold text-slate-800 dark:text-white">Biometric Login</Text>
+                  <Text className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Use fingerprint or face to sign in</Text>
+                </View>
+              </View>
+              <Switch
+                value={biometricEnabled}
+                onValueChange={toggleBiometric}
+                trackColor={{ false: isDark ? '#334155' : '#cbd5e1', true: '#0ea5e9' }}
+                thumbColor={'#ffffff'}
+                ios_backgroundColor={isDark ? '#334155' : '#cbd5e1'}
+              />
+            </View>
+
+          </View>
         </View>
 
         {/* Action Logout Button */}

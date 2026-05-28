@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Link, useRouter } from 'expo-router';
 import { useAuthStore } from '../../store/authStore';
 import { useDialogStore } from '../../store/dialogStore';
-import { UserPlus, User, Mail, Lock } from 'lucide-react-native';
+import { UserPlus, User, Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
 
 const registerSchema = z.object({
   username: z.string().min(3, { message: 'Username must be at least 3 characters' }),
@@ -18,7 +18,8 @@ type RegisterSchemaType = z.infer<typeof registerSchema>;
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { register, login, isLoading, error, clearError } = useAuthStore();
+  const { register, isLoading, error, clearError } = useAuthStore();
+  const [showPassword, setShowPassword] = useState(false);
 
   const { control, handleSubmit, formState: { errors } } = useForm<RegisterSchemaType>({
     resolver: zodResolver(registerSchema),
@@ -38,23 +39,12 @@ export default function RegisterScreen() {
     const registerSuccess = await register(data.username, data.email, data.password);
     
     if (registerSuccess) {
-      // 2. Perform auto-login for a superior user experience
-      const loginSuccess = await login(data.username, data.password);
-      if (loginSuccess) {
-        useDialogStore.getState().showDialog({
-          type: 'success',
-          title: 'Success',
-          message: 'Account created and signed in successfully!'
-        });
-        router.replace('/home');
-      } else {
-        useDialogStore.getState().showDialog({
-          type: 'success',
-          title: 'Success',
-          message: 'Account created! Please sign in manually.'
-        });
-        router.replace('/login');
-      }
+      useDialogStore.getState().showDialog({
+        type: 'success',
+        title: 'Signup Complete',
+        message: 'Account created! Please login to continue.'
+      });
+      router.replace('/(auth)/login');
     }
   };
 
@@ -100,7 +90,9 @@ export default function RegisterScreen() {
                 name="username"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View className="flex-row items-center border border-slate-200 dark:border-slate-700 rounded-xl px-3 bg-slate-50 dark:bg-slate-900/50 focus-within:border-sky-500">
-                    <User size={16} className="text-slate-400 mr-2" />
+                    <View className="w-8 items-center justify-center mr-1">
+                      <User size={16} className="text-slate-400" />
+                    </View>
                     <TextInput
                       className="flex-1 py-3 text-slate-800 dark:text-slate-100 text-sm"
                       placeholder="Choose a username"
@@ -130,7 +122,9 @@ export default function RegisterScreen() {
                 name="email"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View className="flex-row items-center border border-slate-200 dark:border-slate-700 rounded-xl px-3 bg-slate-50 dark:bg-slate-900/50 focus-within:border-sky-500">
-                    <Mail size={16} className="text-slate-400 mr-2" />
+                    <View className="w-8 items-center justify-center mr-1">
+                      <Mail size={16} className="text-slate-400" />
+                    </View>
                     <TextInput
                       className="flex-1 py-3 text-slate-800 dark:text-slate-100 text-sm"
                       placeholder="name@example.com"
@@ -161,17 +155,26 @@ export default function RegisterScreen() {
                 name="password"
                 render={({ field: { onChange, onBlur, value } }) => (
                   <View className="flex-row items-center border border-slate-200 dark:border-slate-700 rounded-xl px-3 bg-slate-50 dark:bg-slate-900/50 focus-within:border-sky-500">
-                    <Lock size={16} className="text-slate-400 mr-2" />
+                    <View className="w-8 items-center justify-center mr-1">
+                      <Lock size={16} className="text-slate-400" />
+                    </View>
                     <TextInput
                       className="flex-1 py-3 text-slate-800 dark:text-slate-100 text-sm"
                       placeholder="Password"
                       placeholderTextColor="#94a3b8"
-                      secureTextEntry
+                      secureTextEntry={!showPassword}
                       onBlur={onBlur}
                       onChangeText={onChange}
                       value={value}
                       autoCapitalize="none"
                     />
+                    <TouchableOpacity onPress={() => setShowPassword(!showPassword)} className="p-2">
+                      {showPassword ? (
+                        <EyeOff size={18} className="text-slate-400" />
+                      ) : (
+                        <Eye size={18} className="text-slate-400" />
+                      )}
+                    </TouchableOpacity>
                   </View>
                 )}
               />
